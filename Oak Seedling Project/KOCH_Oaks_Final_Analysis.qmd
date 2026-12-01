@@ -1,7 +1,7 @@
 ---
 title: "Oaks Final Analysis"
 author: "Ryan Koch"
-datemodified: 11/17/2026
+datemodified: 12/1/2026
 format: docx
 editor: visual
 ---
@@ -1360,7 +1360,6 @@ SPAD_Data_no_NA |>
   # geom_errorbar()
   ggplot() +
   aes(x = Treatment, y = mean_SPAD) +
-  ylim(0, 50) +
   geom_col(color = "black", fill = NA) +
   geom_errorbar(aes(
     ymin = mean_SPAD - se_SPAD,
