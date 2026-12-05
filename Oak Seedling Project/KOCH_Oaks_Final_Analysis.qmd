@@ -1,21 +1,21 @@
 ---
 title: "Oaks Final Analysis"
 author: "Ryan Koch"
-datemodified: 12/3/2026
+datemodified: 12/4/2026
 format: docx
 editor: visual
 ---
 
 # Project Summary
 
-This project tests for differences in survivorship, SPAD value, and height/leaf count data sampled from coast live oaks (*Q. agrifolia*) planted in Limestone Canyon, Irvine, California, U.S.A., to evaluate the impact microclimates associated with common natural features have on their growth. My goal is to identify a specific microclimate treatment that produces higher growth metrics than our control seedlings, grown in the absence of nearby large natural features unique to woodlands. I will first test VWC data by sampling day and SPAD value/leaf count response to VWC by sampling day to gauge any potential biases introduced by the rainstorm that occurred between sampling days. I will then test average survivorship, SPAD value, and height/leaf count data as a function of our microclimate treatments. Here, I use the lme4 package to generate linear mixed-effects models, lmerTest to conduct simple regression tests on lmer models, and emmeans for post-hoc testing of mixed-effects analysis of variance (ANOVA) results. The default R stats package will be used to generate ANOVA tables. All results will be visualized using the ggplot package from tidyverse and the patchwork package. Data manipulation will be done using the dplyr package in ggplot and the readxl package to load data from Excel sheets.
+This project tests for differences in survivorship, SPAD value, and height/leaf count data sampled from coast live oaks (*Q. agrifolia*) planted in Limestone Canyon, Irvine, California, U.S.A., to evaluate the impact microclimates associated with common natural features have on their growth. My goal is to identify a specific microclimate treatment that produces higher growth metrics than the control seedlings, grown in the absence of nearby large natural features unique to woodlands. I will first test VWC data by sampling day and SPAD value/leaf count response to VWC by sampling day to gauge any potential biases introduced by the rainstorm that occurred between sampling days. I will then test average survivorship, SPAD value, and leaf count data as a function of our microclimate treatments. Analysis for height data has also been included, as it helped identify several outlier data points, but was excluded in my final report. Here, I use the lme4 package to generate linear mixed-effects models, lmerTest to conduct simple regression tests on lmer models, and emmeans for post-hoc testing of mixed-effects analysis of variance (ANOVA) results. The default R stats package will be used to generate ANOVA tables. All results will be visualized using ggplot from the tidyverse package and the patchwork package. Data manipulation will be done using dplyr from the tidyverse package and the readxl package.
 
 # Set-Up Chunks
 
 ## Loading packages
 
 ```{r}
-# Standard data manipulation/visualization and data loading packages
+# Standard data manipulation/visualization packages
 library(tidyverse)
 library(readxl)
 library(patchwork)
@@ -61,7 +61,7 @@ SPAD_Data_Clean = SPAD_Data_Raw |>
   # Filtering out NA rows (there's a billion for some reason) with filter()
   filter(is.na(Treatment) == FALSE) |>
   
-  # Removing NR treatment from our data with filter()
+  # Removing NR treatment from the data with filter()
   filter(Treatment != "NR") |>
   
   # Creating new column for sapling number with separate()
@@ -151,7 +151,7 @@ Moist_Data_Clean = Moist_Data_Raw |>
   # Removing excess NA rows with filter()
   filter(is.na(Treatment) == FALSE) |>
   
-  # Removing NR treatment from our data with filter()
+  # Removing NR treatment from the data with filter()
   filter(Treatment != "NR") |>
   
   # Changing "NA" to actual native NA value with mutate() and case_when()
@@ -250,7 +250,7 @@ Height_Data_Clean = Height_Data_Raw |>
   # Remove NA rows
   filter(is.na(Treatment) == FALSE) |>
   
-  # Removing NR treatment from our data with filter()
+  # Removing NR treatment from the data with filter()
   filter(Treatment != "NR") |>
   
   # Changing alphanumeric Sapling_AB_etc values to characters
@@ -275,8 +275,15 @@ Height_Data_Clean = Height_Data_Raw |>
   
   # Removing that one random NA value in Dead_Alive
   filter(is.na(Dead_Alive) == FALSE) |>
+
+  # Correcting incorrect treatment IDs with mutate()
+  mutate(Treatment = case_when(
+    Treatment == "OA" ~ "OS",
+    Treatment != "OA" ~ Treatment
+    )
+  ) |>
   
-  # Removing any treatment IDs that are incorrect
+  # Removing SA treatment (no clue what that is) with filter()
   filter(Treatment %in% c("AC", "DT", "OS"))
 
 # Visual verification
@@ -406,11 +413,11 @@ Moist_Day_ANOVA = Moist_Data_Clean |>
 Moist_Day_Model = lmer(value ~ Day + (1|Treatment) + (1|Block),
   data = Moist_Day_ANOVA)
 
-# Checking plot of residuals vs. fitted for our models with plot()
+# Checking plot of residuals vs. fitted for my models with plot()
 plot(Moist_Day_Model)
 ```
 
-Our model clearly does not exhibit homogeneity of variance. I'll investigate the data to check for outliers.
+My model clearly does not exhibit homogeneity of variance. I'll investigate the data to check for outliers.
 
 ```{r}
 # Checking data for outliers
@@ -426,14 +433,14 @@ Moist_Day_ANOVA |>
   summarise(n = n())
 ```
 
-Our overall sample size is large and sample sizes for the individual sampling days are comparable, so I will assume that the anova() function is robust enough to handle the heteroskedasticity.
+The overall sample size is large and sample sizes for the individual sampling days are comparable, so I will assume that the anova() function is robust enough to handle the heteroskedasticity.
 
 ```{r}
 # Checking for normality in VWC with hist()
 hist(Moist_Day_ANOVA$value)
 ```
 
-Our data is not normally distributed, but I will assume normality since our sample size is large enough for the central limit theorem to apply (n = 78).
+The data are not normally distributed, but I will assume normality since sample size is large enough for the central limit theorem to apply (n = 78).
 
 #### Conducting ANOVA Test
 
@@ -559,7 +566,7 @@ Moist_condensed
 # Cleaning up SPAD data more to prep it for combination
 SPAD_condensed = SPAD_Data_Clean |>
   
-  # Removing Leaf_Num with select() so it doesn't complicate our math
+  # Removing Leaf_Num with select() so it doesn't complicate any math
   select(-Leaf_Num) |>
   
   # Removing excess metadata columns with select()
@@ -641,7 +648,7 @@ SPAD_Moist_combined = SPAD_Moist_combined |>
 SPAD_Moist_combined
 ```
 
-The lower outlier points were SPAD values taken from dead plants. With those removed, I will re-visualize our data.
+The lower outlier points were SPAD values taken from dead plants. With those removed, I will re-visualize the data.
 
 ```{r}
 SPAD_Moist_combined |> ggplot() +
@@ -690,7 +697,7 @@ SPAD_Moist_Day2_Model = lmer(
   SPAD_Value ~ VWC + (1|Treatment) + (1|Multiple_Seedling) + (1|Block),
   data = SPAD_Moist_Day2)
 
-# Checking residuals vs. fitted plot for our models with plot()
+# Checking residuals vs. fitted plot for my models with plot()
 plot(SPAD_Moist_Day1_Model)
 plot(SPAD_Moist_Day2_Model)
 
@@ -699,7 +706,7 @@ hist(x = SPAD_Moist_Day1$SPAD_Value)
 hist(x = SPAD_Moist_Day2$SPAD_Value)
 ```
 
-Our data exhibit poor albeit still acceptable homoskedasticity, but neither appear to exhibit normality. I will test a log-transformation on both models.
+The data exhibit poor albeit still acceptable homoskedasticity, but do not appear to exhibit normality. I will test a log-transformation on both models.
 
 ```{r}
 # Creating mixed effect models for each Day using lmer() with Treatment, Multiple_Seedling, and Block as random effects
@@ -711,7 +718,7 @@ SPAD_Moist_Day2_Model_log = lmer(
   log(SPAD_Value) ~ log(VWC) + (1|Treatment) + (1|Multiple_Seedling) +
   (1|Block), data = SPAD_Moist_Day2)
 
-# Checking residuals vs. fitted plot for our models with plot()
+# Checking residuals vs. fitted plot for my models with plot()
 plot(SPAD_Moist_Day1_Model_log)
 plot(SPAD_Moist_Day2_Model_log)
 
@@ -723,23 +730,23 @@ hist(x = log(SPAD_Moist_Day2$SPAD_Value))
 The log models provided minimal improvement on either front. I'll conduct Shapiro-Wilk tests for all of my models' residuals and compare sample sizes for Day 1 and Day 2 data to see if they're comparable enough to accept current variance.
 
 ```{r}
-# Conducting Shapiro-Wilk tests on our original models' residuals with
+# Conducting Shapiro-Wilk tests on my original models' residuals with
 # shapiro.test()
 shapiro.test(resid(SPAD_Moist_Day1_Model))
 shapiro.test(resid(SPAD_Moist_Day2_Model))
 
-# Conducting Shapiro-Wilk tests on our log-transformed models' residuals with
+# Conducting Shapiro-Wilk tests on my log-transformed models' residuals with
 # shapiro.test()
 shapiro.test(resid(SPAD_Moist_Day1_Model_log))
 shapiro.test(resid(SPAD_Moist_Day2_Model_log))
 
-# Comparing sample size in our data using summarise()
+# Comparing sample size of the data using summarise()
 SPAD_Moist_combined |>
   group_by(Day) |>
   count()
 ```
 
-Sample sizes are comparable, so I will assume that our variance will be accounted for natively by R's ANOVA function, but all models are suitably normal (all p-values significantly greater than 0.05). I'll default to my original, non-transformed models for simplicity.
+Sample sizes are comparable, so I will assume that variance will be accounted for natively by R's ANOVA function, but all models are suitably normal (all p-values significantly greater than 0.05). I'll default to my original, non-transformed models for simplicity.
 
 #### Conducting Regression Test
 
@@ -749,12 +756,12 @@ summary(SPAD_Moist_Day1_Model)
 summary(SPAD_Moist_Day2_Model)
 ```
 
-A model of SPAD value as a function of VWC with block integrated as a random effect and no interactions with treatment showed no significant relationship between the two measurements on either day (p1 = 0.42, p2 = 0.96). I thus cannot reject our null hypothesis and lack support for a relationship between the two values. At the very least, VWC does not appear to be a good predictor of SPAD value.
+A model of SPAD value as a function of VWC with block integrated as a random effect and no interactions with treatment showed no significant relationship between the two measurements on either day (p1 = 0.42, p2 = 0.96). I thus cannot reject my null hypothesis and lack support for a relationship between the two values. At the very least, VWC does not appear to be a good predictor of SPAD value.
 
 #### Visualizing Regression Results
 
 ```{r}
-# Generating scatter plot for our data using ggplot() + geom_point(), faceted with facet_wrap()
+# Generating scatter plot for the data using ggplot() + geom_point(), faceted with facet_wrap()
 SPAD_Moist_combined |> ggplot() +
   aes(x = VWC, y = SPAD_Value) +
   facet_wrap(~Day, scales = "free_x",
@@ -865,14 +872,14 @@ Leaf_Moist_combined |> ggplot() +
   )
 ```
 
-This is clearly skewed by a large outlier. I will visually check our data to investigate why.
+This is clearly skewed by a large outlier. I will visually check the data to investigate why.
 
 ```{r}
 # Visual check for outliers
 Leaf_Moist_combined
 ```
 
-The outlier is part of the open sky treatment but deviates so far from expectation that I will still cut it, noting this in my final figure, and re-visualize our data.
+The outlier is part of the open sky treatment but deviates so far from expectation that I will still cut it, noting this in my final figure, and re-visualize the data.
 
 ```{r}
 # Removing outliers with filter()
@@ -929,7 +936,7 @@ Leaf_Moist_Day2_Model = lmer(
   Num_leaves ~ VWC + (1|Treatment) + (1|Multiple_Seedling) + (1|Block),
   data = Leaf_Moist_Day2)
 
-# Viewing plot of residuals vs. fitted for our models with plot()
+# Viewing plot of residuals vs. fitted for my models with plot()
 plot(Leaf_Moist_Day1_Model)
 plot(Leaf_Moist_Day2_Model)
 
@@ -938,7 +945,7 @@ hist(Leaf_Moist_Day1$Num_leaves, breaks = 16)
 hist(Leaf_Moist_Day2$Num_leaves, breaks = 16)
 ```
 
-Only our Day 2 data exhibit sufficient homogeneity of variance, and both are heavily skewed. I will test a log transformation for both.
+Only the Day 2 data exhibit sufficient homogeneity of variance, and data for both days are heavily skewed. I will test a log transformation for both models.
 
 ```{r}
 # Creating mixed-effects models for each Day using lmer() with Treatment, Multiple_Seedling, and Block as random effects with a log() transformation applied
@@ -950,7 +957,7 @@ Leaf_Moist_Day2_Model_log = lmer(
   log(Num_leaves) ~ log(VWC) + (1|Treatment) + (1|Multiple_Seedling) + (1|Block),
   data = Leaf_Moist_Day2)
 
-# Viewing plot of residuals vs. fitted for our models with plot()
+# Viewing plot of residuals vs. fitted for my models with plot()
 plot(Leaf_Moist_Day1_Model_log)
 plot(Leaf_Moist_Day2_Model_log)
 
@@ -959,34 +966,34 @@ hist(log(Leaf_Moist_Day1$Num_leaves))
 hist(log(Leaf_Moist_Day2$Num_leaves))
 ```
 
-The log-transformed models both exhibit sufficient homogeneity of variance but still leave normality in question. I will conduct a Shapiro-Wilk test on our models' residuals.
+The log-transformed models both exhibit sufficient homogeneity of variance but still leave normality in question. I will conduct a Shapiro-Wilk test on my models' residuals.
 
 ```{r}
-# Conducting Shapiro-Wilk test on our original models' residuals using
+# Conducting Shapiro-Wilk test on my original models' residuals using
 # shapiro.test()
 shapiro.test(resid(Leaf_Moist_Day1_Model))
 shapiro.test(resid(Leaf_Moist_Day2_Model))
 
-# Conducting Shapiro-Wilk test on our log models' residuals using shapiro.test()
+# Conducting Shapiro-Wilk test on my log models' residuals using shapiro.test()
 shapiro.test(resid(Leaf_Moist_Day1_Model_log))
 shapiro.test(resid(Leaf_Moist_Day2_Model_log))
 ```
 
-The original model is best for the Day 1 data (p = 0.2887) and the log-transformed model is best for the Day 2 data (p = 0.4797). I will check sample sizes for our Day 1 data to ensure that the heteroskedasticity will not cause any problems for our ANOVA.
+The original model is best for the Day 1 data (p = 0.2887) and the log-transformed model is best for the Day 2 data (p = 0.4797). I will check sample sizes for the Day 1 data to ensure that the heteroskedasticity will not cause any problems for my ANOVA tests.
 
 ```{r}
-# Comparing sample sizes for our Day 1 data using summarise()
+# Comparing sample sizes for the Day 1 data using summarise()
 Leaf_Moist_Day1 |>
   group_by(VWC) |>
   count()
 ```
 
-Our sample sizes are comparable enough that the native robustness in R's ANOVA function should account for heteroskedasticity. I will move forward with my testing.
+The sample sizes are comparable enough that the native robustness in R's ANOVA function should account for heteroskedasticity. I will move forward with my testing.
 
 #### Conducting Simple Regression Test
 
 ```{r}
-# Visualizing summary table of our models with summary()
+# Visualizing summary table of my models with summary()
 summary(Leaf_Moist_Day1_Model)
 summary(Leaf_Moist_Day2_Model_log)
 ```
@@ -996,18 +1003,18 @@ A model of log leaf count as a function of log volumetric water content, with bl
 #### Visualizing Regression Results
 
 ```{r}
-# Creating scatter plot for our data using ggplot() + geom_point()
+# Creating scatter plot for the data using ggplot() + geom_point()
 Leaf_Moist_Day1_Plot = Leaf_Moist_Day1 |> ggplot() +
   aes(x = VWC, y = Num_leaves) +
   geom_point() +
   
   # Adding labels for regression results
   geom_text(label = expression(paste(italic("t"), " = -1.88")),
-    x = 0.375, y = 22.5, size = 12, size.unit = "pt", family = "serif") +
+    x = 0.5, y = 22.5, size = 12, size.unit = "pt", family = "serif") +
   geom_text(label = expression(paste(italic("df"), " = 17.53")),
-    x = 0.375, y = 20.5, size = 12, size.unit = "pt", family = "serif") +
+    x = 0.5, y = 20.5, size = 12, size.unit = "pt", family = "serif") +
   geom_text(label = expression(paste(italic("p"), " = .08")),
-    x = 0.375, y = 18.5, size = 12, size.unit = "pt", family = "serif") +
+    x = 0.5, y = 18.5, size = 12, size.unit = "pt", family = "serif") +
   
   # Continuing with plot design
   theme_bw() +
@@ -1064,9 +1071,15 @@ Scatter plot of leaf count as a function of volumetric water content in soils ac
 
 #### Generating Tibble of Survivorship by Treatment at each Block
 
+I'm using the Height data set since it had the least inconsistencies in Dead_Alive records while also being simple to work with.
+
 ```{r}
 # Taking count of dead & living plants at each block
 Survivor_Data = Height_Data_Clean |>
+  
+  # Removing outliers with filter() - reasoning for this can be found in the
+  # prerequisite checks under section 2.6
+  filter(Seedling_Ht_cm < 45) |>
   
   # Generating summary table of counts with summarise()
   group_by(Treatment, Block, Dead_Alive) |>
@@ -1136,7 +1149,7 @@ Survivor_Data = left_join(Survivor_Data, Multiple_plots, join_by(
 # Visual verification
 Survivor_Data
 
-# Removing NA values from our new column with mutate()
+# Removing NA values from the new column with mutate()
 Survivor_Data = Survivor_Data|>
   mutate(Mean_Plot_Percent = case_when(
     is.na(Mean_Plot_Percent) == TRUE ~ 0,
@@ -1148,7 +1161,7 @@ Survivor_Data = Survivor_Data|>
 Survivor_Data
 ```
 
-Using ratios rather than percentages makes it easier to visualize whether the treatments produced a net positive number of seedlings versus a net negative, which is why I'm using it for this test.
+Since we can't confirm why the observed seedling deaths occurred, I will use the number of living seedlings remaining as my survivorship metric.
 
 #### Initial Visualization of Survivorship by Treatment
 
@@ -1195,24 +1208,24 @@ Column plot of mean survivorship between treatments, with standard error bars vi
 
 ```{r}
 # Generating mixed-effects model for survivorship using lmer(), using Block, Total_Plants, and Mean_Plot_Ratio as random effects
-Survivor_Model = lmer(Alive ~ Treatment + (1|Block) + (1|Mean_Plot_Percent),
-  data = Survivor_Data)
+Survivor_Model = lmer(Alive ~ Treatment + (1|Block) + (1|Mean_Plot_Percent) + 
+  (1|Total_Plants), data = Survivor_Data)
 
-# Checking plot of residuals vs. fitted for our model with plot()
+# Checking plot of residuals vs. fitted for my model with plot()
 plot(Survivor_Model)
 
 # Checking histogram of survivorship with hist()
 hist(Survivor_Data$Alive)
 ```
 
-Our data have homogeneity of variance but they are not visually normal. Since our sample size is too low for the central limit theorem to apply (n = 20), I'll attempt a Shapiro-Wilk test on the residuals of my model.
+The data have homogeneity of variance but they are not visually normal. Since sample size is too low for the central limit theorem to apply (n = 24), I'll attempt a Shapiro-Wilk test on the residuals of my model.
 
 ```{r}
-# Conducting Shapiro-Wilk test on our model's residuals using shapiro.test()
+# Conducting Shapiro-Wilk test on my model's residuals using shapiro.test()
 shapiro.test(resid(Survivor_Model))
 ```
 
-A Shapiro-Wilk test confirms our data is normal (p = 0.79), so I can continue with an ANOVA test.
+A Shapiro-Wilk test confirms the data are normal (p = 0.70), so I can continue with an ANOVA test.
 
 #### Conducting ANOVA Test
 
@@ -1225,7 +1238,7 @@ Survivor_ANOVA
 write.csv(Survivor_ANOVA, "Survivor_ANOVA.csv", row.names = FALSE)
 ```
 
-Our ANOVA table shows no strongly significant differences found among treatments (p = 0.16).
+My ANOVA table shows no strongly significant differences found among treatments (p = 0.09). Degrees of freedom for the denominator are notably low.
 
 #### Visualizing ANOVA Results
 
@@ -1254,10 +1267,10 @@ Survivor_Data |>
     width = 0.2, position = position_dodge(0.9)
   ) +
   geom_text(label = c("A", "A", ""),
-    vjust = 7, size = 6, family = "serif"
+    vjust = 6, size = 6, family = "serif"
   ) +
   geom_text(label = c("", "", "A"),
-    vjust = 4, size = 6, family = "serif"
+    vjust = 5, size = 6, family = "serif"
   ) +
   theme_bw() +
   theme(
@@ -1272,11 +1285,11 @@ Survivor_Data |>
   )
 
 # Saving plot with ggsave()
-ggsave("Survivorship_ANOVA_Plot.png", path = "Plots", units = "in", width = 5.5, 
+ggsave("Survivorship_ANOVA_Plot.png", path = "Plots", units = "in", width = 5.5,
   height = 3.75, dpi = 300)
 ```
 
-Column plot of the mean number of living seedlings between treatments, with standard error bars depicted at the top of each column. Results from a one-way ANOVA are denoted within each column. No strong significant differences were found between the three treatments (Table \[X\]).
+Column plot of the mean number of living seedlings between treatments, with standard error bars depicted at the top of each column. Results from a one-way ANOVA are denoted within each column. No strong significant differences were found between the three treatments. While the p-value for this test appears to be close to significance, the low degrees of freedom mean this value is likely misleading.
 
 ```{r}
 # Saving summary table of measures of center with write.csv()
@@ -1378,14 +1391,14 @@ SPAD_Model = lmer(
   SPAD_Value ~ Treatment + (1|Block) + (1|Date) + (1|Multiple_Seedling),
   data = SPAD_Data_no_NA)
 
-# Checking plot of residuals vs. fitted for our model with plot()
+# Checking plot of residuals vs. fitted for my model with plot()
 plot(SPAD_Model)
 
 # Checking normality in SPAD_Value using hist()
 hist(SPAD_Data_no_NA$SPAD_Value)
 ```
 
-Our data does have homoskedasticity, but is not immediately clear if our data is sufficently normal. The sample size is too large for a Shapiro-Wilk test to give reliable results (n = 57), so I will assume normality under the central limit theorem.
+The data do have homoskedasticity, but is not immediately clear if they are sufficently normal. Sample size is large enough for the central limit theorem to apply (n = 57), so I will assume normality.
 
 #### Conducting ANOVA Test
 
@@ -1398,7 +1411,7 @@ SPAD_ANOVA
 write.csv(SPAD_ANOVA, "SPAD_ANOVA.csv", row.names = FALSE)
 ```
 
-Our ANOVA table shows no significant differences found among treatments (p = .14)
+My ANOVA table shows no significant differences found among treatments (p = .14)
 
 #### Visualizing ANOVA Results
 
@@ -1457,7 +1470,7 @@ ggsave("SPAD_ANOVA_Plot.png", path = "Plots", units = "in", width = 5.5,
     height = 3.75, dpi = 300)
 ```
 
-Column plot of mean SPAD values between treatments, with standard error bars depicted at the top of each column. Results from a one-way ANOVA are denoted within each column. No significant differences were found between treatments (Table \[X\]).
+Column plot of mean SPAD values between treatments, with standard error bars depicted at the top of each column. Results from a one-way ANOVA are denoted within each column. No significant differences were found between treatments.
 
 ```{r}
 # Saving summary table of measures of center with write.csv()
@@ -1485,6 +1498,8 @@ SPAD_Data_no_NA |>
 ```
 
 ## 2.6. Evaluating Seedling Height by Treatment
+
+This test ended up being cut from my final report as it did not provide any interesting results when taken in tandem with my other analyses. It did, however, lead to the identification and removal of several outliers in the Height data set used to generate my Survivorship data, so the analysis is included here for posterity.
 
 #### Initial Visualization of Seedling Height by Treatment
 
@@ -1545,34 +1560,50 @@ Height_Model = lmer(
   Seedling_Ht_cm ~ Treatment + (1|Block) + (1|Date) + (1|Multiple_Seedling),
   data = Height_Data_Alive)
 
-# Checking plot of residuals vs. fitted for our model with plot()
+# Checking plot of residuals vs. fitted for my model with plot()
 plot(Height_Model)
 ```
 
-I can immediately see that there is not homogeneity of variance for our data. I will investigate visually.
+I can immediately see that there is not homogeneity of variance for my data. I will investigate visually.
 
 ```{r}
 # Visually searching for outliers
 Height_Data_Alive
 ```
 
-I have no reason to remove any values here, so I will check counts for each treatment to see if they're comparable.
+There is no immediate reason to cut any outliers from the data, but they do appear to be atypically large relative to all other seedling heights. I will check the raw data to compare with the discarded NR (natural recruit) data.
 
 ```{r}
-# Generating count of values per treatment with summarise()
-Height_Data_Alive |>
-  group_by(Treatment) |>
-  summarise(n = n())
+# Visually checking the raw Height data
+Height_Data_Raw |>
+  
+  # Removing the swathe of NA rows for easier visualization
+  filter(is.na(Seedling_Ht_cm) == FALSE)
 ```
 
-I unfortunately lack any way to reliably account for heteroskedasticity, so I will have to hope the small degree of heteroskedasticity means the ANOVA function will be robust enough to handle it.
+This confirms that the three outliers are more consistent with NR data than the AC, DT, or remaining OS data. As such, I will cut the outliers and re-evaluate my model.
 
 ```{r}
+# Removing outliers from my model data with filter()
+Height_Data_Alive = Height_Data_Alive |>
+  filter(Seedling_Ht_cm < 45)
+
+# Visual verification
+Height_Data_Alive
+
+# Generating mixed effects model for seedling height data with lmer(), using Block, Date, and Multiple_Seedling as random effects
+Height_Model = lmer(
+  Seedling_Ht_cm ~ Treatment + (1|Block) + (1|Date) + (1|Multiple_Seedling),
+  data = Height_Data_Alive)
+
+# Checking plot of residuals vs. fitted for my model with plot()
+plot(resid(Height_Model))
+
 # Checking histogram of Seedling_Ht_cm with hist() to check for normality
 hist(Height_Data_Alive$Seedling_Ht_cm, breaks = 10)
 ```
 
-Our data has a tail that makes it difficult to evaluate normality. Since the sample size is sufficiently large (n = 45), I will assume normality following the central limit theorem.
+The data are normal and have homoskedasticity, so I will continue forward with a mixed-effects ANOVA.
 
 #### Conducting ANOVA Test
 
@@ -1580,15 +1611,9 @@ Our data has a tail that makes it difficult to evaluate normality. Since the sam
 # Displaying ANOVA table with anova()
 Height_ANOVA = anova(Height_Model)
 Height_ANOVA
-
-# Saving ANOVA table with read.csv()
-write.csv(Height_ANOVA, "Height_ANOVA.csv", row.names = FALSE)
-
-# Conducting post-hoc test with emmeans() to fit the lmer() model, using Tukey adjustment
-emmeans(Height_Model, pairwise ~ Treatment, adjust = "Tukey")
 ```
 
-Our ANOVA table shows significant differences found amongs treatments (p = 1.743e-07), identified as AC - OS (p = 0.0001) and DT-OS (p \< 0.0001) after a Tukey post-hoc test.
+My ANOVA table shows no significant differences found between treatments (p = 0.31).
 
 #### Visualizing ANOVA Results
 
@@ -1617,7 +1642,7 @@ Height_Data_Alive |>
   position = position_dodge(0.9), width = 0.2
   ) +
   geom_text(
-    label = c("", "", "B"),
+    label = c("", "", "A"),
     vjust = 6, size = 6, family = "serif"
   ) +
   geom_text(
@@ -1635,28 +1660,11 @@ Height_Data_Alive |>
     x = "Treatment",
     y = "Seedling Height (in cm)"
   )
-
-# Saving plot with ggsave()
-ggsave("Height_ANOVA_Plot.png", path = "Plots", units = "in", width = 5.5, 
-  height = 3.75, dpi = 300)
 ```
 
-Column plot of mean seedling height between treatments, with standard error bars depicted at the top of each column. Results from a one-way ANOVA are denoted within each column. The open sky treatment was found to differ from the adult canopy (p = 0.0001) and dead tree (p \< 0.0001) treatments.
+Column plot of mean seedling height between treatments, with standard error bars depicted at the top of each column. Results from a one-way ANOVA are denoted within each column. There were no significant differences found between treatments.
 
-```{r}
-# Saving summary table of measures of center using write.csv()
-Height_Data_Alive |>
-  
-  # Calculating summary statistics with summarise()
-  group_by(Treatment) |>
-  summarise(
-    mean_Height = mean(Seedling_Ht_cm),
-    sd_Height = sd(Seedling_Ht_cm),
-    n = n(),
-    se_Height = sd_Height/sqrt(n)
-  ) |>
-  write.csv("Height_Data_Center.csv", row.names = FALSE)
-```
+*Note: Three outlier seedlings from the OS treatment with heights over 45 cm were removed.*
 
 ## 2.7. Evaluating Leaf Count by Treatment
 
@@ -1667,7 +1675,7 @@ Height_Data_Alive |>
 SPAD_Data_Clean |>
   
   # Removing plants without leaves and NA SPAD values using filter() to remain
-  # consistent with our previous ANOVA testing on SPAD data 
+  # consistent with previous ANOVA testing on SPAD data 
   filter(Num_leaves > 0) |>
   filter(is.na(SPAD_Value) == FALSE) |>
   
@@ -1708,7 +1716,7 @@ Column plot of mean leaf count at each treatment, with standard error bars visua
 
 #### Checking Prerequisites for ANOVA testing
 
-Conveniently, I can reuse my SPAD data set copy from the SPAD ANOVA tests since it still retains data on leaf count. I will need to thin our leaf counts as done in my regression testing on leaf count, however.
+Conveniently, I can reuse my SPAD data set copy from the SPAD ANOVA tests since it still retains data on leaf count. I will need to thin leaf count data as done in my regression testing on leaf count, however.
 
 ```{r}
 # Removing duplicated leaf count values with distinct()
@@ -1725,14 +1733,14 @@ Leaf_Model = lmer(
 plot(Leaf_Model)
 ```
 
-While this has reduced noise, there is a colossal outlier skewing our data. I will visually investigate.
+While this has reduced noise, there is a colossal outlier skewing the data. I will visually investigate.
 
 ```{r}
 # Visually checking for outliers
 Leaf_Model_Data
 ```
 
-Our outlier is the large OS treatment outlier observed earlier. I will remove this, noting its removal in our final figure, and re-draw my model.
+The outlier is the large OS treatment outlier observed earlier. I will remove this, noting its removal in the final figure, and re-draw my model.
 
 ```{r}
 # Removing outliers with filter()
@@ -1754,7 +1762,7 @@ plot(Leaf_Model)
 hist(Leaf_Model_Data$Num_leaves, breaks = 10)
 ```
 
-While our data is skewed slightly to the left, I can assume normality via the central limit theorem since the sample size is sufficiently large (n = 56).
+While the data are skewed slightly to the left, I can assume normality via the central limit theorem since the sample size is sufficiently large (n = 56).
 
 #### Conducting ANOVA Test
 
