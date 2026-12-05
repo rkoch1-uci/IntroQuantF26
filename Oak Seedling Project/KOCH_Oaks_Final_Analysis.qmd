@@ -1,7 +1,7 @@
 ---
 title: "Oaks Final Analysis"
 author: "Ryan Koch"
-datemodified: 12/4/2026
+datemodified: 12/5/2026
 format: docx
 editor: visual
 ---
@@ -314,7 +314,7 @@ Height_Data_Clean = Height_Data_Clean |>
   mutate(Sapling_AB_etc = replace(Sapling_AB_etc, 30, "B")) |>
   mutate(Sapling_AB_etc = replace(Sapling_AB_etc, 31, "C")) |>
   
-  # Repeating call creating indicator for multiple saplings with mutate()
+  # Repeating calls to create indicator for multiple saplings with mutate()
   mutate(Multiple_Seedling = case_when(
     is.na(Sapling_AB_etc) == FALSE ~ TRUE,
     is.na(Sapling_AB_etc) == TRUE ~ FALSE
@@ -326,8 +326,6 @@ Height_Data_Clean
 ```
 
 # 2. Statistical Analysis
-
-I want to establish that the storm that occurred did not modify any relationships in our measurements. As such, I will conduct regressions for SPAD value, seedling height, and leaf count with volumetric water content as the predictor for before and after the storm.
 
 ## 2.1. Evaluating VWC by Day
 
