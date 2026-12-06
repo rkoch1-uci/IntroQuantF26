@@ -1,14 +1,14 @@
 ---
 title: "Oaks Final Analysis"
 author: "Ryan Koch"
-datemodified: 12/5/2026
+datemodified: 12/6/2026
 format: docx
 editor: visual
 ---
 
 # Project Summary
 
-This project tests for differences in survivorship, SPAD value, and height/leaf count data sampled from coast live oaks (*Q. agrifolia*) planted in Limestone Canyon, Irvine, California, U.S.A., to evaluate the impact microclimates associated with common natural features have on their growth. My goal is to identify a specific microclimate treatment that produces higher growth metrics than the control seedlings, grown in the absence of nearby large natural features unique to woodlands. I will first test VWC data by sampling day and SPAD value/leaf count response to VWC by sampling day to gauge any potential biases introduced by the rainstorm that occurred between sampling days. I will then test average survivorship, SPAD value, and leaf count data as a function of our microclimate treatments. Analysis for height data has also been included, as it helped identify several outlier data points, but was excluded in my final report. Here, I use the lme4 package to generate linear mixed-effects models, lmerTest to conduct simple regression tests on lmer models, and emmeans for post-hoc testing of mixed-effects analysis of variance (ANOVA) results. The default R stats package will be used to generate ANOVA tables. All results will be visualized using ggplot from the tidyverse package and the patchwork package. Data manipulation will be done using dplyr from the tidyverse package and the readxl package.
+This project tests for differences in survivorship, SPAD value, and height/leaf count data sampled from coast live oaks (*Q. agrifolia*) planted in Limestone Canyon, Irvine, California, U.S.A., to evaluate the impact microclimates associated with common natural features have on their growth. My goal is to identify a specific microclimate treatment that produces higher growth metrics than the control seedlings, grown in the absence of nearby large natural features unique to woodlands. I will first test VWC data by sampling day and SPAD value/leaf count response to VWC by sampling day to gauge any potential biases introduced by the rainstorm that occurred between sampling days. I will then test average survivorship, SPAD value, and leaf count data as a function of our microclimate treatments. Analysis for height data has also been included, as it helped identify several outlier data points, but was excluded in my final report. Here, I use the following statistical packages: lme4, to generate linear mixed-effects models; lmerTest, to conduct simple regression tests on lmer models; emmeans, for post-hoc testing of mixed-effects analysis of variance (ANOVA) results; and rsq, to generate R-squared values for linear mixed-effects models. The default R stats package will be used to generate ANOVA tables. All results will be visualized using ggplot from the tidyverse package and the patchwork package. Data manipulation will be done using dplyr from the tidyverse package and the readxl package.
 
 # Set-Up Chunks
 
